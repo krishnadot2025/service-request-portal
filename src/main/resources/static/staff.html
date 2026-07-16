@@ -1,0 +1,335 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Staff Dashboard — Service Request Portal</title>
+  <script src="/js/theme.js"></script>
+  <link rel="stylesheet" href="/css/style.css"/>
+</head>
+<body>
+<div class="layout">
+  <!-- Sidebar -->
+  <aside class="sidebar">
+    <div class="sidebar-logo">
+      <h2>🛠️ SRP</h2>
+      <span>Service Request Portal</span>
+    </div>
+    <nav class="nav">
+      <button class="nav-item active" id="nav-submit" onclick="showTab('submit')"><span class="icon">📝</span> Submit Complaint</button>
+      <button class="nav-item" id="nav-complaints" onclick="showTab('complaints')"><span class="icon">📋</span> My Complaints</button>
+      <button class="nav-item" id="nav-notifs" onclick="openNotifPanel()"><span class="icon">🔔</span> Notifications <span class="badge" id="navBadge" style="display:none;position:static;margin-left:auto"></span></button>
+    </nav>
+    <div class="sidebar-footer">
+      <div class="user-info">
+        <div class="avatar" id="sidebarAvatar">?</div>
+        <div class="user-meta">
+          <strong id="sidebarName">—</strong>
+          <span id="sidebarRole">STAFF</span>
+        </div>
+        <button class="logout-btn" onclick="logout()" title="Logout">⏏</button>
+      </div>
+    </div>
+  </aside>
+
+  <!-- Main -->
+  <main class="main">
+    <div class="topbar">
+      <h1 id="pageTitle">Submit Complaint</h1>
+      <div class="topbar-actions">
+        <button class="theme-toggle" id="themeToggle" title="Toggle theme">🌙</button>
+        <button class="notif-btn" onclick="openNotifPanel()">🔔<span class="badge" id="notifBadge" style="display:none">0</span></button>
+      </div>
+    </div>
+
+    <div class="content">
+
+      <!-- Submit Complaint Section -->
+      <div id="section-submit">
+        <div class="card">
+          <div class="card-header"><h2 class="card-title">New Service Complaint</h2></div>
+          <div id="submitAlert" class="alert" style="display:none"></div>
+          <form id="complaintForm">
+            <div class="form-row">
+              <div class="form-group">
+                <label>Complaint Title *</label>
+                <input type="text" class="form-control" id="title" placeholder="Brief title of the issue" required/>
+              </div>
+              <div class="form-group">
+                <label>Category *</label>
+                <select class="form-control" id="category" required>
+                  <option value="">Select category</option>
+                  <option value="Electrical">⚡ Electrical</option>
+                  <option value="IT">💻 IT / Network</option>
+                  <option value="Plumbing">🔧 Plumbing</option>
+                  <option value="Civil">🏗️ Civil / Structure</option>
+                  <option value="HVAC">❄️ HVAC / AC</option>
+                  <option value="General">🔨 General</option>
+                </select>
+              </div>
+            </div>
+            <div class="form-group">
+              <label>Location *</label>
+              <input type="text" class="form-control" id="location" placeholder="e.g. Block A, Room 204 / Server Room / Main Gate" required/>
+            </div>
+            <div class="form-group">
+              <label>Description *</label>
+              <textarea class="form-control" id="description" rows="4" placeholder="Describe the issue in detail..." required></textarea>
+            </div>
+            <div class="form-group">
+              <label>Evidence (Photo, optional)</label>
+              <div class="file-upload-area" onclick="document.getElementById('evidence').click()">
+                <p id="fileLabel">📎 Click to upload image (max 5MB)</p>
+                <input type="file" id="evidence" accept="image/*" style="display:none" onchange="updateFileLabel(this)"/>
+              </div>
+            </div>
+            <div style="display:flex;gap:10px;margin-top:8px">
+              <button type="submit" class="btn btn-primary" id="submitBtn">🚀 Submit Complaint</button>
+              <button type="reset" class="btn btn-ghost" onclick="resetForm()">Clear</button>
+            </div>
+          </form>
+        </div>
+
+        <!-- Priority info card -->
+        <div class="card">
+          <div class="card-header"><h2 class="card-title">ℹ️ Priority Levels</h2></div>
+          <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:12px">
+            <div style="padding:12px;border-radius:8px;background:var(--surface2)"><span class="badge-status priority-CRITICAL">CRITICAL</span><p style="margin-top:8px;font-size:12px;color:var(--muted)">4h SLA — Fire, flood, emergencies</p></div>
+            <div style="padding:12px;border-radius:8px;background:var(--surface2)"><span class="badge-status priority-HIGH">HIGH</span><p style="margin-top:8px;font-size:12px;color:var(--muted)">24h SLA — Major failures</p></div>
+            <div style="padding:12px;border-radius:8px;background:var(--surface2)"><span class="badge-status priority-MEDIUM">MEDIUM</span><p style="margin-top:8px;font-size:12px;color:var(--muted)">72h SLA — General issues</p></div>
+            <div style="padding:12px;border-radius:8px;background:var(--surface2)"><span class="badge-status priority-LOW">LOW</span><p style="margin-top:8px;font-size:12px;color:var(--muted)">7d SLA — Minor requests</p></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- My Complaints Section -->
+      <div id="section-complaints" style="display:none">
+        <div class="card">
+          <div class="card-header">
+            <h2 class="card-title">My Complaints</h2>
+            <button class="btn btn-ghost btn-sm" onclick="loadMyComplaints()">↻ Refresh</button>
+          </div>
+          <div class="search-bar">
+            <input type="text" class="form-control" id="searchInput" placeholder="Search complaints..." oninput="filterComplaints()"/>
+            <select class="form-control" id="filterStatus" onchange="filterComplaints()">
+              <option value="">All Status</option>
+              <option value="SUBMITTED">Submitted</option>
+              <option value="VERIFIED">Verified</option>
+              <option value="ASSIGNED">Assigned</option>
+              <option value="IN_PROGRESS">In Progress</option>
+              <option value="RESOLVED">Resolved</option>
+              <option value="CLOSED">Closed</option>
+            </select>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>#</th><th>Title</th><th>Category</th><th>Location</th>
+                  <th>Priority</th><th>Status</th><th>Created</th><th>Action</th>
+                </tr>
+              </thead>
+              <tbody id="complaintsTableBody">
+                <tr><td colspan="8" style="text-align:center;color:var(--muted);padding:40px">Loading...</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </div>
+  </main>
+</div>
+
+<!-- Complaint Detail Modal -->
+<div class="modal-overlay" id="detailModal">
+  <div class="modal" style="max-width:680px">
+    <div class="modal-header">
+      <h3 class="modal-title" id="detailTitle">Complaint Detail</h3>
+      <button class="modal-close" onclick="closeModal('detailModal')">×</button>
+    </div>
+    <div id="detailContent"></div>
+  </div>
+</div>
+
+<!-- Notification Panel -->
+<div class="notif-panel" id="notifPanel">
+  <div class="notif-panel-header">
+    <h3 style="font-size:15px;font-weight:700">Notifications</h3>
+    <div style="display:flex;gap:8px">
+      <button class="btn btn-ghost btn-sm" onclick="markAllRead()">Mark all read</button>
+      <button class="modal-close" onclick="closeNotifPanel()">×</button>
+    </div>
+  </div>
+  <div class="notif-list" id="notifList"></div>
+</div>
+
+<div class="toast-container" id="toastContainer"></div>
+
+<script src="/js/api.js"></script>
+<script>
+  initThemeToggle('themeToggle');
+  const user = requireAuth('STAFF');
+  if (user) {
+    initSidebar(user);
+    startNotifPolling(document.getElementById('notifBadge'));
+    startNotifPolling(document.getElementById('navBadge'));
+    loadMyComplaints();
+  }
+
+  let allComplaints = [];
+
+  function showTab(tab) {
+    ['submit','complaints'].forEach(t => {
+      document.getElementById('section-'+t).style.display = t === tab ? '' : 'none';
+      document.getElementById('nav-'+t).classList.toggle('active', t === tab);
+    });
+    const titles = { submit: 'Submit Complaint', complaints: 'My Complaints' };
+    document.getElementById('pageTitle').textContent = titles[tab];
+    if (tab === 'complaints') loadMyComplaints();
+  }
+
+  function updateFileLabel(input) {
+    document.getElementById('fileLabel').textContent = input.files[0]
+      ? '📎 ' + input.files[0].name : '📎 Click to upload image (max 5MB)';
+  }
+
+  function resetForm() {
+    document.getElementById('fileLabel').textContent = '📎 Click to upload image (max 5MB)';
+  }
+
+  document.getElementById('complaintForm').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const btn = document.getElementById('submitBtn');
+    btn.innerHTML = '<span class="spinner"></span> Submitting...';
+    btn.disabled = true;
+
+    const formData = new FormData();
+    formData.append('title', document.getElementById('title').value);
+    formData.append('description', document.getElementById('description').value);
+    formData.append('category', document.getElementById('category').value);
+    formData.append('location', document.getElementById('location').value);
+    const file = document.getElementById('evidence').files[0];
+    if (file) formData.append('evidence', file);
+
+    try {
+      const res = await apiFetch('/complaints', { method: 'POST', body: formData });
+      const data = await res.json();
+      if (res.ok) {
+        showToast('Complaint submitted successfully! Priority: ' + data.priority, 'success');
+        e.target.reset();
+        resetForm();
+        setTimeout(() => showTab('complaints'), 1000);
+      } else {
+        const alertEl = document.getElementById('submitAlert');
+        alertEl.textContent = data.error || 'Failed to submit';
+        alertEl.className = 'alert error'; alertEl.style.display = 'block';
+      }
+    } catch (err) {
+      showToast('Submission failed. Please try again.', 'error');
+    } finally {
+      btn.innerHTML = '🚀 Submit Complaint';
+      btn.disabled = false;
+    }
+  });
+
+  async function loadMyComplaints() {
+    const res = await apiGet('/complaints/my');
+    if (!res) return;
+    allComplaints = res;
+    renderComplaints(res);
+  }
+
+  function filterComplaints() {
+    const q = document.getElementById('searchInput').value.toLowerCase();
+    const s = document.getElementById('filterStatus').value;
+    renderComplaints(allComplaints.filter(c =>
+      (!q || c.title.toLowerCase().includes(q) || c.location.toLowerCase().includes(q)) &&
+      (!s || c.status === s)
+    ));
+  }
+
+  function renderComplaints(list) {
+    const tbody = document.getElementById('complaintsTableBody');
+    if (!list.length) {
+      tbody.innerHTML = '<tr><td colspan="8"><div class="empty-state"><div class="icon">📭</div><p>No complaints found</p></div></td></tr>';
+      return;
+    }
+    tbody.innerHTML = list.map(c => `
+      <tr>
+        <td><strong>#${c.id}</strong></td>
+        <td style="max-width:180px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis" title="${c.title}">${c.title}</td>
+        <td>${c.category}</td>
+        <td>${c.location}</td>
+        <td>${priorityBadge(c.priority)}</td>
+        <td>${statusBadge(c.status)}</td>
+        <td>${formatDate(c.createdAt)}</td>
+        <td><button class="btn btn-ghost btn-sm" onclick="viewDetail(${c.id})">👁 View</button></td>
+      </tr>
+    `).join('');
+  }
+
+  async function viewDetail(id) {
+    const c = await apiGet('/complaints/' + id);
+    const logs = await apiGet('/complaints/' + id + '/logs');
+    if (!c) return;
+
+    document.getElementById('detailTitle').textContent = `#${c.id} — ${c.title}`;
+    document.getElementById('detailContent').innerHTML = `
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:20px">
+        <div><label style="font-size:11px;color:var(--muted)">STATUS</label><div>${statusBadge(c.status)}</div></div>
+        <div><label style="font-size:11px;color:var(--muted)">PRIORITY</label><div>${priorityBadge(c.priority)}</div></div>
+        <div><label style="font-size:11px;color:var(--muted)">CATEGORY</label><div>${c.category}</div></div>
+        <div><label style="font-size:11px;color:var(--muted)">LOCATION</label><div>${c.location}</div></div>
+        <div><label style="font-size:11px;color:var(--muted)">ASSIGNED TO</label><div>${c.assignedTeam ? c.assignedTeam.name : 'Pending'}</div></div>
+        <div><label style="font-size:11px;color:var(--muted)">DUE BY</label><div style="color:${new Date(c.dueAt)<new Date()?'var(--danger)':'var(--text)'}">${formatDate(c.dueAt)}</div></div>
+      </div>
+      <div style="margin-bottom:16px"><label style="font-size:11px;color:var(--muted)">DESCRIPTION</label><p style="margin-top:6px">${c.description}</p></div>
+      ${c.evidencePath ? `<div style="margin:16px 0"><img src="/uploads/${c.evidencePath}" style="max-width:100%;border-radius:8px;border:1px solid var(--border)"/></div>` : ''}
+      <h4 style="font-size:13px;font-weight:600;margin-bottom:12px">📜 Activity Log</h4>
+      <div class="timeline">
+        ${(logs||[]).map(l => `
+          <div class="tl-item">
+            <div class="tl-dot"></div>
+            <div class="tl-content">
+              <div class="tl-header">
+                <span class="tl-title">${l.newStatus}${l.oldStatus ? ' (from '+l.oldStatus+')' : ''}</span>
+                <span class="tl-time">${timeAgo(l.createdAt)}</span>
+              </div>
+              ${l.note ? `<div class="tl-note">${l.note}</div>` : ''}
+              <div style="font-size:11px;color:var(--muted);margin-top:4px">by ${l.changedBy ? l.changedBy.name : 'System'}</div>
+            </div>
+          </div>`).join('') || '<div class="empty-state"><p>No activity yet</p></div>'}
+      </div>
+    `;
+    document.getElementById('detailModal').classList.add('open');
+  }
+
+  function closeModal(id) { document.getElementById(id).classList.remove('open'); }
+  function openNotifPanel() { loadNotifications(); document.getElementById('notifPanel').classList.add('open'); }
+  function closeNotifPanel() { document.getElementById('notifPanel').classList.remove('open'); }
+
+  async function loadNotifications() {
+    const list = await apiGet('/notifications');
+    const el = document.getElementById('notifList');
+    if (!list || !list.length) { el.innerHTML = '<div class="empty-state" style="padding:40px"><div class="icon">🔔</div><p>No notifications</p></div>'; return; }
+    el.innerHTML = list.map(n => `
+      <div class="notif-item ${!n.read ? 'unread' : ''} ${n.type}" onclick="markRead(${n.id}, this)">
+        <div class="notif-msg">${n.message}</div>
+        <div class="notif-time">${timeAgo(n.createdAt)}</div>
+      </div>`).join('');
+  }
+
+  async function markRead(id, el) {
+    await apiPut('/notifications/' + id + '/read', {});
+    el.classList.remove('unread');
+  }
+
+  async function markAllRead() {
+    await apiPut('/notifications/read-all', {});
+    document.querySelectorAll('.notif-item.unread').forEach(el => el.classList.remove('unread'));
+    document.getElementById('notifBadge').style.display = 'none';
+    document.getElementById('navBadge').style.display = 'none';
+  }
+</script>
+</body>
+</html>

@@ -1,0 +1,30 @@
+# Maven
+target/
+
+# VS Code
+.vscode/
+
+# Java
+*.class
+
+# Logs
+*.log
+
+# IDE
+.idea/
+
+# OS Files
+.DS_Store
+Thumbs.db
+
+# Database Lock Files
+*.lock.db
+
+# Environment
+.env
+
+# Uploads (Optional)
+uploads/
+
+*.mv.db
+*.lock.db

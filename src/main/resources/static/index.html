@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Service Request Portal — Login</title>
+  <meta name="description" content="Login to the Service Request Portal to submit and manage service complaints." />
+  <script src="/js/theme.js"></script>
+  <link rel="stylesheet" href="/css/style.css" />
+</head>
+
+<body>
+  <div class="login-page">
+    <button class="theme-toggle" id="themeToggle" title="Toggle theme">🌙</button>
+    <div class="login-card">
+      <div class="login-logo">
+        <div class="icon-wrap">🛠️</div>
+        <h1>Service Request Portal</h1>
+        <p>Real-Time Complaint Management System</p>
+      </div>
+
+      <div id="loginAlert" class="alert" style="display:none"></div>
+
+      <form id="loginForm" autocomplete="off">
+        <div class="form-group">
+          <label for="email">Email Address</label>
+          <input type="email" id="email" class="form-control" placeholder="Enter your email" required />
+        </div>
+        <div class="form-group">
+          <label for="password">Password</label>
+          <input type="password" id="password" class="form-control" placeholder="Enter your password" required />
+        </div>
+        <button type="submit" class="login-btn" id="loginBtn">
+          Sign In
+        </button>
+      </form>
+
+      <div class="demo-accounts">
+        <h4>Demo Accounts</h4>
+        <div class="demo-row">
+          <span class="demo-role">Admin</span>
+          <span class="demo-creds">admin@portal.com / admin123</span>
+          <button class="demo-login" onclick="quickLogin('admin@portal.com','admin123')">Login</button>
+        </div>
+        <div class="demo-row">
+          <span class="demo-role">HOD (IT)</span>
+          <span class="demo-creds">hod.it@portal.com / hodit123</span>
+          <button class="demo-login" onclick="quickLogin('hod.it@portal.com','hodit123')">Login</button>
+        </div>
+        <div class="demo-row">
+          <span class="demo-role">Staff</span>
+          <span class="demo-creds">shenba.it@portal.com / shenbait123</span>
+          <button class="demo-login" onclick="quickLogin('shenba.it@portal.com','shenbait123')">Login</button>
+        </div>
+        <div class="demo-row">
+          <span class="demo-role">Staff</span>
+          <span class="demo-creds">kiruthika.it@portal.com / kiruthikait123</span>
+          <button class="demo-login" onclick="quickLogin('kiruthika.it@portal.com','kiruthikait123')">Login</button>
+        </div>
+        <div class="demo-row">
+          <span class="demo-role">Maintenance</span>
+          <span class="demo-creds">giri.it@portal.com / giriit123</span>
+          <button class="demo-login" onclick="quickLogin('giri.it@portal.com','giriit123')">Login</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast-container" id="toastContainer"></div>
+
+  <script>
+    // Redirect if already logged in
+    const saved = JSON.parse(localStorage.getItem('srp_user') || 'null');
+    if (saved && saved.token) redirectByRole(saved.role);
+
+    function redirectByRole(role) {
+      const routes = { ADMIN: '/admin.html', HOD: '/hod.html', STAFF: '/staff.html', MAINTENANCE: '/maintenance.html' };
+      window.location.href = routes[role] || '/staff.html';
+    }
+
+    document.getElementById('loginForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const btn = document.getElementById('loginBtn');
+      btn.innerHTML = '<span class="spinner"></span> Signing in...';
+      btn.disabled = true;
+      const alert = document.getElementById('loginAlert');
+      alert.style.display = 'none';
+
+      try {
+        const res = await fetch('/api/auth/login', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            email: document.getElementById('email').value,
+            password: document.getElementById('password').value
+          })
+        });
+        const data = await res.json();
+        if (res.ok) {
+          localStorage.setItem('srp_user', JSON.stringify(data));
+          redirectByRole(data.role);
+        } else {
+          alert.textContent = data.error || 'Invalid credentials';
+          alert.className = 'alert error';
+          alert.style.display = 'block';
+        }
+      } catch (err) {
+        alert.textContent = 'Server error. Please try again.';
+        alert.className = 'alert error';
+        alert.style.display = 'block';
+      } finally {
+        btn.innerHTML = 'Sign In';
+        btn.disabled = false;
+      }
+    });
+
+    initThemeToggle('themeToggle');
+
+    function quickLogin(email, password) {
+      document.getElementById('email').value = email;
+      document.getElementById('password').value = password;
+      document.getElementById('loginForm').dispatchEvent(new Event('submit'));
+    }
+  </script>
+</body>
+
+</html>

@@ -1,0 +1,278 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Maintenance Dashboard — Service Request Portal</title>
+  <script src="/js/theme.js"></script>
+  <link rel="stylesheet" href="/css/style.css"/>
+</head>
+<body>
+<div class="layout">
+  <aside class="sidebar">
+    <div class="sidebar-logo"><h2>🛠️ SRP</h2><span>Service Request Portal</span></div>
+    <nav class="nav">
+      <button class="nav-item active" id="nav-assigned" onclick="showTab('assigned')"><span class="icon">📋</span> Assigned to Me</button>
+      <button class="nav-item" id="nav-notifs" onclick="openNotifPanel()"><span class="icon">🔔</span> Notifications <span class="badge" id="navBadge" style="display:none;position:static;margin-left:auto"></span></button>
+    </nav>
+    <div class="sidebar-footer">
+      <div class="user-info">
+        <div class="avatar" id="sidebarAvatar">?</div>
+        <div class="user-meta"><strong id="sidebarName">—</strong><span id="sidebarRole">MAINTENANCE</span></div>
+        <button class="logout-btn" onclick="logout()">⏏</button>
+      </div>
+    </div>
+  </aside>
+
+  <main class="main">
+    <div class="topbar">
+      <h1>Assigned Complaints</h1>
+      <div class="topbar-actions">
+        <button class="btn btn-ghost btn-sm" onclick="loadComplaints()">↻ Refresh</button>
+        <button class="theme-toggle" id="themeToggle" title="Toggle theme">🌙</button>
+        <button class="notif-btn" onclick="openNotifPanel()">🔔<span class="badge" id="notifBadge" style="display:none">0</span></button>
+      </div>
+    </div>
+
+    <div class="content">
+      <div class="kpi-grid" id="kpiContainer">
+        <div class="kpi-card primary"><div class="kpi-label">Total Assigned</div><div class="kpi-value" id="kpiTotal">—</div><div class="kpi-icon">📋</div></div>
+        <div class="kpi-card warning"><div class="kpi-label">Pending</div><div class="kpi-value" id="kpiPending">—</div><div class="kpi-icon">⏳</div></div>
+        <div class="kpi-card info"><div class="kpi-label">In Progress</div><div class="kpi-value" id="kpiInProgress">—</div><div class="kpi-icon">🔧</div></div>
+        <div class="kpi-card success"><div class="kpi-label">Resolved</div><div class="kpi-value" id="kpiResolved">—</div><div class="kpi-icon">✅</div></div>
+      </div>
+
+      <div class="card">
+        <div class="card-header"><h2 class="card-title">My Work Queue</h2></div>
+        <div class="search-bar">
+          <input type="text" class="form-control" id="searchInput" placeholder="Search..." oninput="filterComplaints()"/>
+          <select class="form-control" id="filterStatus" onchange="filterComplaints()">
+            <option value="">All Status</option>
+            <option value="ASSIGNED">Assigned</option>
+            <option value="IN_PROGRESS">In Progress</option>
+            <option value="RESOLVED">Resolved</option>
+            <option value="CLOSED">Closed</option>
+          </select>
+          <select class="form-control" id="filterPriority" onchange="filterComplaints()">
+            <option value="">All Priority</option>
+            <option value="CRITICAL">Critical</option>
+            <option value="HIGH">High</option>
+            <option value="MEDIUM">Medium</option>
+            <option value="LOW">Low</option>
+          </select>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr><th>#</th><th>Title</th><th>Category</th><th>Location</th><th>Priority</th><th>Status</th><th>Due By</th><th>Submitted By</th><th>Actions</th></tr>
+            </thead>
+            <tbody id="complaintsBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </main>
+</div>
+
+<!-- Update Status Modal -->
+<div class="modal-overlay" id="updateModal">
+  <div class="modal" style="max-width:560px">
+    <div class="modal-header">
+      <h3 class="modal-title" id="updateTitle">Update Complaint</h3>
+      <button class="modal-close" onclick="closeModal('updateModal')">×</button>
+    </div>
+    <div id="updateComplaintInfo" style="margin-bottom:16px;padding:12px;background:var(--surface2);border-radius:8px;font-size:13px"></div>
+    <div class="form-group">
+      <label>New Status</label>
+      <select class="form-control" id="newStatus">
+        <option value="VERIFIED">Verified</option>
+        <option value="IN_PROGRESS">In Progress</option>
+        <option value="RESOLVED">Resolved</option>
+        <option value="CLOSED">Closed</option>
+      </select>
+    </div>
+    <div class="form-group">
+      <label>Resolution Note</label>
+      <textarea class="form-control" id="statusNote" rows="3" placeholder="Describe what was done or what is happening..."></textarea>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-ghost" onclick="closeModal('updateModal')">Cancel</button>
+      <button class="btn btn-success" id="updateBtn" onclick="submitUpdate()">✓ Update Status</button>
+    </div>
+  </div>
+</div>
+
+<!-- Detail Modal -->
+<div class="modal-overlay" id="detailModal">
+  <div class="modal" style="max-width:680px">
+    <div class="modal-header">
+      <h3 class="modal-title" id="detailTitle">Complaint Detail</h3>
+      <button class="modal-close" onclick="closeModal('detailModal')">×</button>
+    </div>
+    <div id="detailContent"></div>
+    <div class="modal-footer">
+      <button class="btn btn-ghost" onclick="closeModal('detailModal')">Close</button>
+      <button class="btn btn-primary" id="detailUpdateBtn" onclick="openFromDetail()">Update Status</button>
+    </div>
+  </div>
+</div>
+
+<!-- Notification Panel -->
+<div class="notif-panel" id="notifPanel">
+  <div class="notif-panel-header">
+    <h3 style="font-size:15px;font-weight:700">Notifications</h3>
+    <div style="display:flex;gap:8px">
+      <button class="btn btn-ghost btn-sm" onclick="markAllRead()">Mark all read</button>
+      <button class="modal-close" onclick="closeNotifPanel()">×</button>
+    </div>
+  </div>
+  <div class="notif-list" id="notifList"></div>
+</div>
+
+<div class="toast-container" id="toastContainer"></div>
+<script src="/js/api.js"></script>
+<script>
+  initThemeToggle('themeToggle');
+  const user = requireAuth('MAINTENANCE');
+  let allComplaints = [];
+  let currentComplaintId = null;
+
+  if (user) {
+    initSidebar(user);
+    startNotifPolling(document.getElementById('notifBadge'));
+    startNotifPolling(document.getElementById('navBadge'));
+    loadComplaints();
+  }
+
+  async function loadComplaints() {
+    const data = await apiGet('/complaints');
+    if (!data) return;
+    allComplaints = data;
+
+    document.getElementById('kpiTotal').textContent = data.length;
+    document.getElementById('kpiPending').textContent = data.filter(c => ['SUBMITTED','VERIFIED','ASSIGNED'].includes(c.status)).length;
+    document.getElementById('kpiInProgress').textContent = data.filter(c => c.status === 'IN_PROGRESS').length;
+    document.getElementById('kpiResolved').textContent = data.filter(c => ['RESOLVED','CLOSED'].includes(c.status)).length;
+
+    renderComplaints(data);
+  }
+
+  function filterComplaints() {
+    const q = document.getElementById('searchInput').value.toLowerCase();
+    const s = document.getElementById('filterStatus').value;
+    const p = document.getElementById('filterPriority').value;
+    renderComplaints(allComplaints.filter(c =>
+      (!q || c.title.toLowerCase().includes(q) || c.location.toLowerCase().includes(q)) &&
+      (!s || c.status === s) &&
+      (!p || c.priority === p)
+    ));
+  }
+
+  function renderComplaints(list) {
+    const tbody = document.getElementById('complaintsBody');
+    if (!list.length) {
+      tbody.innerHTML = '<tr><td colspan="9"><div class="empty-state"><div class="icon">🎉</div><p>All caught up! No complaints in queue.</p></div></td></tr>';
+      return;
+    }
+    const sortOrder = { CRITICAL: 0, HIGH: 1, MEDIUM: 2, LOW: 3 };
+    const sorted = [...list].sort((a, b) => sortOrder[a.priority] - sortOrder[b.priority]);
+    tbody.innerHTML = sorted.map(c => {
+      const overdue = c.dueAt && new Date(c.dueAt) < new Date() && !['RESOLVED','CLOSED'].includes(c.status);
+      return `<tr ${overdue ? 'style="background:rgba(239,68,68,0.06)"' : ''}>
+        <td><strong>#${c.id}</strong>${c.escalated ? ' 🚨' : ''}${overdue ? ' ⚠️' : ''}</td>
+        <td style="max-width:160px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap" title="${c.title}">${c.title}</td>
+        <td>${c.category}</td>
+        <td>${c.location}</td>
+        <td>${priorityBadge(c.priority)}</td>
+        <td>${statusBadge(c.status)}</td>
+        <td style="color:${overdue?'var(--danger)':'var(--muted)'}">${formatDate(c.dueAt)}</td>
+        <td>${c.submitter?.name || '—'}</td>
+        <td style="display:flex;gap:6px;flex-wrap:wrap">
+          <button class="btn btn-ghost btn-sm" onclick="viewDetail(${c.id})">👁</button>
+          ${!['RESOLVED','CLOSED'].includes(c.status) ? `<button class="btn btn-success btn-sm" onclick="openUpdate(${c.id})">✓ Update</button>` : ''}
+        </td>
+      </tr>`;
+    }).join('');
+  }
+
+  function openUpdate(id) {
+    currentComplaintId = id;
+    const c = allComplaints.find(x => x.id === id);
+    if (!c) return;
+    document.getElementById('updateTitle').textContent = `Update #${c.id} — ${c.title}`;
+    document.getElementById('updateComplaintInfo').innerHTML = `
+      <strong>${c.title}</strong><br/>
+      ${priorityBadge(c.priority)} ${statusBadge(c.status)} &nbsp; 📍 ${c.location}
+    `;
+    document.getElementById('statusNote').value = '';
+    document.getElementById('updateModal').classList.add('open');
+  }
+
+  async function submitUpdate() {
+    const btn = document.getElementById('updateBtn');
+    btn.innerHTML = '<span class="spinner"></span>';
+    btn.disabled = true;
+
+    const status = document.getElementById('newStatus').value;
+    const note = document.getElementById('statusNote').value;
+
+    const res = await apiPut(`/complaints/${currentComplaintId}/status`, { status, note });
+    if (res.ok) {
+      showToast('Status updated successfully!', 'success');
+      closeModal('updateModal');
+      loadComplaints();
+    } else {
+      showToast('Failed to update status', 'error');
+    }
+    btn.innerHTML = '✓ Update Status';
+    btn.disabled = false;
+  }
+
+  let detailComplaintId = null;
+  async function viewDetail(id) {
+    detailComplaintId = id;
+    const c = await apiGet('/complaints/' + id);
+    const logs = await apiGet('/complaints/' + id + '/logs');
+    if (!c) return;
+    document.getElementById('detailTitle').textContent = `#${c.id} — ${c.title}`;
+    document.getElementById('detailContent').innerHTML = `
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:20px">
+        <div><label style="font-size:11px;color:var(--muted)">STATUS</label><div>${statusBadge(c.status)}</div></div>
+        <div><label style="font-size:11px;color:var(--muted)">PRIORITY</label><div>${priorityBadge(c.priority)}</div></div>
+        <div><label style="font-size:11px;color:var(--muted)">LOCATION</label><div>${c.location}</div></div>
+        <div><label style="font-size:11px;color:var(--muted)">DUE BY</label><div style="color:${new Date(c.dueAt)<new Date()?'var(--danger)':'var(--text)'}">${formatDate(c.dueAt)}</div></div>
+        <div><label style="font-size:11px;color:var(--muted)">SUBMITTED BY</label><div>${c.submitter?.name || '—'}</div></div>
+        <div><label style="font-size:11px;color:var(--muted)">CATEGORY</label><div>${c.category}</div></div>
+      </div>
+      <div style="margin-bottom:16px"><label style="font-size:11px;color:var(--muted)">DESCRIPTION</label><p style="margin-top:6px">${c.description}</p></div>
+      ${c.evidencePath ? `<img src="/uploads/${c.evidencePath}" style="max-width:100%;border-radius:8px;margin-bottom:16px;border:1px solid var(--border)"/>` : ''}
+      <h4 style="font-size:13px;font-weight:600;margin-bottom:12px">📜 Activity Log</h4>
+      <div class="timeline">
+        ${(logs||[]).map(l=>`<div class="tl-item"><div class="tl-dot"></div><div class="tl-content"><div class="tl-header"><span class="tl-title">${l.newStatus}</span><span class="tl-time">${timeAgo(l.createdAt)}</span></div>${l.note?`<div class="tl-note">${l.note}</div>`:''}</div></div>`).join('')||'<div style="color:var(--muted);font-size:13px">No activity yet</div>'}
+      </div>`;
+    const updateBtn = document.getElementById('detailUpdateBtn');
+    const complaintFull = allComplaints.find(x => x.id === id);
+    updateBtn.style.display = complaintFull && !['RESOLVED','CLOSED'].includes(complaintFull.status) ? '' : 'none';
+    document.getElementById('detailModal').classList.add('open');
+  }
+
+  function openFromDetail() {
+    closeModal('detailModal');
+    openUpdate(detailComplaintId);
+  }
+
+  function showTab(tab) {}
+  function closeModal(id) { document.getElementById(id).classList.remove('open'); }
+  function openNotifPanel() { loadNotifications(); document.getElementById('notifPanel').classList.add('open'); }
+  function closeNotifPanel() { document.getElementById('notifPanel').classList.remove('open'); }
+  async function loadNotifications() {
+    const list = await apiGet('/notifications');
+    const el = document.getElementById('notifList');
+    if (!list || !list.length) { el.innerHTML = '<div class="empty-state" style="padding:40px"><div class="icon">🔔</div><p>No notifications</p></div>'; return; }
+    el.innerHTML = list.map(n => `<div class="notif-item ${!n.read?'unread':''}" onclick="markRead(${n.id},this)"><div class="notif-msg">${n.message}</div><div class="notif-time">${timeAgo(n.createdAt)}</div></div>`).join('');
+  }
+  async function markRead(id, el) { await apiPut('/notifications/'+id+'/read',{}); el.classList.remove('unread'); }
+  async function markAllRead() { await apiPut('/notifications/read-all',{}); document.querySelectorAll('.notif-item.unread').forEach(e=>e.classList.remove('unread')); document.getElementById('notifBadge').style.display='none'; }
+</script>
+</body>
+</html>

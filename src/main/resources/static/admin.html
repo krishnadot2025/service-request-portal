@@ -1,0 +1,798 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Admin Dashboard — Service Request Portal</title>
+  <script src="/js/theme.js"></script>
+  <link rel="stylesheet" href="/css/style.css"/>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+</head>
+<body>
+<div class="layout">
+  <aside class="sidebar">
+    <div class="sidebar-logo"><h2>🛠️ SRP</h2><span>Service Request Portal</span></div>
+    <nav class="nav">
+      <button class="nav-item active" id="nav-overview" onclick="showTab('overview')"><span class="icon">📊</span> Overview</button>
+      <button class="nav-item" id="nav-complaints" onclick="showTab('complaints')"><span class="icon">📋</span> All Complaints</button>
+      <button class="nav-item" id="nav-users" onclick="showTab('users')"><span class="icon">👥</span> Users</button>
+      <button class="nav-item" id="nav-depts" onclick="showTab('depts')"><span class="icon">🏢</span> Departments &amp; Teams</button>
+      <button class="nav-item" id="nav-analytics" onclick="showTab('analytics')"><span class="icon">📈</span> Analytics</button>
+      <button class="nav-item" id="nav-notifs" onclick="openNotifPanel()"><span class="icon">🔔</span> Notifications <span class="badge" id="navBadge" style="display:none;position:static;margin-left:auto"></span></button>
+    </nav>
+    <div class="sidebar-footer">
+      <div class="user-info">
+        <div class="avatar" id="sidebarAvatar">?</div>
+        <div class="user-meta"><strong id="sidebarName">—</strong><span id="sidebarRole">ADMIN</span></div>
+        <button class="logout-btn" onclick="logout()">⏏</button>
+      </div>
+    </div>
+  </aside>
+
+  <main class="main">
+    <div class="topbar">
+      <h1 id="pageTitle">System Overview</h1>
+      <div class="topbar-actions">
+
+        <button class="theme-toggle" id="themeToggle" title="Toggle theme">🌙</button>
+        <button class="notif-btn" onclick="openNotifPanel()">🔔<span class="badge" id="notifBadge" style="display:none">0</span></button>
+      </div>
+    </div>
+
+    <div class="content">
+
+      <!-- ===== OVERVIEW ===== -->
+      <div id="section-overview">
+        <div class="kpi-grid">
+          <div class="kpi-card primary"><div class="kpi-label">Total Complaints</div><div class="kpi-value" id="kTotal">—</div><div class="kpi-icon">📋</div></div>
+          <div class="kpi-card warning"><div class="kpi-label">Submitted</div><div class="kpi-value" id="kSubmitted">—</div><div class="kpi-icon">📥</div></div>
+          <div class="kpi-card info"><div class="kpi-label">Assigned</div><div class="kpi-value" id="kAssigned">—</div><div class="kpi-icon">📌</div></div>
+          <div class="kpi-card purple"><div class="kpi-label">In Progress</div><div class="kpi-value" id="kInProgress">—</div><div class="kpi-icon">🔧</div></div>
+          <div class="kpi-card success"><div class="kpi-label">Resolved</div><div class="kpi-value" id="kResolved">—</div><div class="kpi-icon">✅</div></div>
+          <div class="kpi-card danger"><div class="kpi-label">Escalated</div><div class="kpi-value" id="kEscalated">—</div><div class="kpi-icon">🚨</div></div>
+        </div>
+        <div class="card">
+          <div class="card-header"><h2 class="card-title">Recent Complaints</h2><button class="btn btn-primary btn-sm" onclick="showTab('complaints')">View All →</button></div>
+          <div class="table-wrap"><table>
+            <thead><tr><th>#</th><th>Title</th><th>Submitter</th><th>Dept</th><th>Category</th><th>Priority</th><th>Status</th><th>Assigned To</th><th>Created</th><th>Actions</th></tr></thead>
+            <tbody id="overviewTable"></tbody>
+          </table></div>
+        </div>
+      </div>
+
+      <!-- ===== COMPLAINTS ===== -->
+      <div id="section-complaints" style="display:none">
+        <div class="card">
+          <div class="card-header"><h2 class="card-title">All Complaints</h2></div>
+          <div class="search-bar">
+            <input type="text" class="form-control" id="cSearchInput" placeholder="Search..." oninput="filterComplaints()"/>
+            <select class="form-control" id="cFilterStatus" onchange="filterComplaints()">
+              <option value="">All Status</option>
+              <option>SUBMITTED</option><option>VERIFIED</option>
+              <option>ASSIGNED</option><option>IN_PROGRESS</option>
+              <option>RESOLVED</option><option>CLOSED</option>
+            </select>
+            <select class="form-control" id="cFilterPriority" onchange="filterComplaints()">
+              <option value="">All Priority</option>
+              <option>CRITICAL</option><option>HIGH</option><option>MEDIUM</option><option>LOW</option>
+            </select>
+            <select class="form-control" id="cFilterCategory" onchange="filterComplaints()">
+              <option value="">All Category</option>
+              <option>Electrical</option><option>IT</option><option>Plumbing</option>
+              <option>Civil</option><option>HVAC</option><option>General</option>
+            </select>
+          </div>
+          <div class="table-wrap"><table>
+            <thead><tr><th>#</th><th>Title</th><th>Submitter</th><th>Dept</th><th>Category</th><th>Priority</th><th>Status</th><th>Team</th><th>Created</th><th>Actions</th></tr></thead>
+            <tbody id="complaintsBody"></tbody>
+          </table></div>
+        </div>
+      </div>
+
+      <!-- ===== USERS ===== -->
+      <div id="section-users" style="display:none">
+        <div class="card">
+          <div class="card-header">
+            <h2 class="card-title">User Management</h2>
+            <button class="btn btn-primary btn-sm" onclick="openUserModal()">+ Add User</button>
+          </div>
+          <div class="search-bar">
+            <input type="text" class="form-control" id="uSearch" placeholder="Search users..." oninput="filterUsers()"/>
+            <select class="form-control" id="uRoleFilter" onchange="filterUsers()">
+              <option value="">All Roles</option>
+              <option>STAFF</option><option>HOD</option><option>MAINTENANCE</option><option>ADMIN</option>
+            </select>
+          </div>
+          <div class="table-wrap"><table>
+            <thead><tr><th>ID</th><th>Name</th><th>Email</th><th>Role</th><th>Department</th><th>Team</th><th>Actions</th></tr></thead>
+            <tbody id="usersBody"></tbody>
+          </table></div>
+        </div>
+      </div>
+
+      <!-- ===== DEPARTMENTS & TEAMS ===== -->
+      <div id="section-depts" style="display:none">
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:20px">
+
+          <!-- Departments -->
+          <div class="card">
+            <div class="card-header"><h2 class="card-title">🏢 Departments</h2></div>
+            <div style="display:flex;gap:10px;margin-bottom:16px">
+              <input type="text" class="form-control" id="newDeptName" placeholder="e.g. Information Technology"/>
+              <button class="btn btn-primary" onclick="addDept()">+ Add</button>
+            </div>
+            <div id="deptAlert" class="alert" style="display:none"></div>
+            <div class="table-wrap">
+              <table>
+                <thead><tr><th>ID</th><th>Name</th><th>HOD</th><th></th></tr></thead>
+                <tbody id="deptTableBody"></tbody>
+              </table>
+            </div>
+          </div>
+
+          <!-- Maintenance Teams -->
+          <div class="card">
+            <div class="card-header"><h2 class="card-title">🔧 Maintenance Teams</h2></div>
+            <div style="display:flex;flex-direction:column;gap:10px;margin-bottom:16px">
+              <input type="text" class="form-control" id="newTeamName" placeholder="Team Name (e.g. Network Team)"/>
+              <select class="form-control" id="newTeamCategory">
+                <option value="Electrical">⚡ Electrical</option>
+                <option value="IT">💻 IT / Network</option>
+                <option value="Plumbing">🔧 Plumbing</option>
+                <option value="Civil">🏗️ Civil</option>
+                <option value="HVAC">❄️ HVAC</option>
+                <option value="General">🔨 General</option>
+              </select>
+              <button class="btn btn-primary" onclick="addTeam()">+ Add Team</button>
+            </div>
+            <div id="teamAlert" class="alert" style="display:none"></div>
+            <div class="table-wrap">
+              <table>
+                <thead><tr><th>ID</th><th>Name</th><th>Category</th><th></th></tr></thead>
+                <tbody id="teamTableBody"></tbody>
+              </table>
+            </div>
+          </div>
+
+        </div>
+      </div>
+
+      <!-- ===== ANALYTICS ===== -->
+      <div id="section-analytics" style="display:none">
+        <div class="charts-grid">
+          <div class="chart-card"><h3>Complaints by Status</h3><canvas id="chartStatus"></canvas></div>
+          <div class="chart-card"><h3>Complaints by Category</h3><canvas id="chartCategory"></canvas></div>
+          <div class="chart-card"><h3>Complaints by Department</h3><canvas id="chartDept"></canvas></div>
+          <div class="chart-card"><h3>Team Performance (Resolved)</h3><canvas id="chartTeam"></canvas></div>
+        </div>
+      </div>
+
+    </div>
+  </main>
+</div>
+
+<!-- Complaint Detail / Assign Modal -->
+<div class="modal-overlay" id="complaintModal">
+  <div class="modal" style="max-width:680px">
+    <div class="modal-header">
+      <h3 class="modal-title" id="cModalTitle">Complaint Detail</h3>
+      <button class="modal-close" onclick="closeModal('complaintModal')">×</button>
+    </div>
+    <div id="cModalContent"></div>
+    <hr style="border-color:var(--border);margin:20px 0"/>
+    <h4 style="font-size:13px;font-weight:600;margin-bottom:12px">⚙️ Admin Actions</h4>
+    <div style="display:flex;gap:12px;align-items:flex-end;flex-wrap:wrap">
+      <div class="form-group" style="flex:1;min-width:140px;margin:0">
+        <label>Assign Team</label>
+        <select class="form-control" id="assignTeamSelect"></select>
+      </div>
+      <div class="form-group" style="flex:1;min-width:120px;margin:0">
+        <label>Change Status</label>
+        <select class="form-control" id="adminStatusSelect">
+          <option value="SUBMITTED">Submitted</option>
+          <option value="VERIFIED">Verified</option>
+          <option value="ASSIGNED">Assigned</option>
+          <option value="IN_PROGRESS">In Progress</option>
+          <option value="RESOLVED">Resolved</option>
+          <option value="CLOSED">Closed</option>
+        </select>
+      </div>
+    </div>
+    <div class="form-group" style="margin-top:12px">
+      <label>Admin Note</label>
+      <textarea class="form-control" id="adminNote" rows="2" placeholder="Optional note..."></textarea>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-ghost" onclick="closeModal('complaintModal')">Close</button>
+      <button class="btn btn-warning btn-sm" onclick="adminAssign()" id="assignBtn">📌 Assign Team</button>
+      <button class="btn btn-primary" onclick="adminUpdateStatus()" id="statusBtn">✓ Update Status</button>
+    </div>
+  </div>
+</div>
+
+<!-- User Create/Edit Modal -->
+<div class="modal-overlay" id="userModal">
+  <div class="modal" style="max-width:520px">
+    <div class="modal-header">
+      <h3 class="modal-title" id="uModalTitle">Add User</h3>
+      <button class="modal-close" onclick="closeModal('userModal')">×</button>
+    </div>
+    <form id="userForm">
+      <div class="form-row">
+        <div class="form-group"><label>Full Name *</label><input type="text" class="form-control" id="uName" required/></div>
+        <div class="form-group"><label>Email *</label><input type="email" class="form-control" id="uEmail" required/></div>
+      </div>
+      <div class="form-row">
+        <div class="form-group"><label>Password <span style="color:var(--muted)" id="pwNote">(required)</span></label><input type="password" class="form-control" id="uPassword"/></div>
+        <div class="form-group"><label>Role *</label>
+          <select class="form-control" id="uRole" onchange="toggleDeptTeam()" required>
+            <option value="">Select role</option>
+            <option value="STAFF">Staff</option>
+            <option value="HOD">HOD</option>
+            <option value="MAINTENANCE">Maintenance</option>
+            <option value="ADMIN">Admin</option>
+          </select>
+        </div>
+      </div>
+      <div class="form-row">
+        <div class="form-group" id="deptGroup"><label>Department</label><select class="form-control" id="uDept"><option value="">None</option></select></div>
+        <div class="form-group" id="teamGroup"><label>Maintenance Team</label><select class="form-control" id="uTeam"><option value="">None</option></select></div>
+      </div>
+    </form>
+    <div id="uModalAlert" class="alert" style="display:none"></div>
+    <div class="modal-footer">
+      <button class="btn btn-ghost" onclick="closeModal('userModal')">Cancel</button>
+      <button class="btn btn-primary" onclick="saveUser()" id="saveUserBtn">Save User</button>
+    </div>
+  </div>
+</div>
+
+<!-- Delete User Modal -->
+<div class="modal-overlay" id="deleteUserModal">
+  <div class="modal" style="max-width:620px">
+    <div class="modal-header">
+      <h3 class="modal-title">🗑 Delete User — <span id="duUserName"></span></h3>
+      <button class="modal-close" onclick="closeModal('deleteUserModal')">×</button>
+    </div>
+    <div style="margin-bottom:14px;padding:12px 16px;background:rgba(239,68,68,0.08);border:1px solid rgba(239,68,68,0.25);border-radius:10px;font-size:13px;color:var(--danger)">
+      ⚠️ This user has <strong>active complaints</strong>. You must close or resolve all of them before the user can be deleted. Use the buttons below to close each one instantly.
+    </div>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>#</th><th>Title</th><th>Status</th><th>Action</th></tr></thead>
+        <tbody id="duComplaintList"></tbody>
+      </table>
+    </div>
+    <div class="modal-footer" style="margin-top:16px">
+      <button class="btn btn-ghost" onclick="closeModal('deleteUserModal')">Cancel</button>
+      <button class="btn btn-danger" id="duConfirmBtn" onclick="confirmDeleteUser()" disabled>Close all complaints first</button>
+    </div>
+  </div>
+</div>
+
+<div class="notif-panel" id="notifPanel">
+  <div class="notif-panel-header">
+    <h3 style="font-size:15px;font-weight:700">Notifications</h3>
+    <div style="display:flex;gap:8px">
+      <button class="btn btn-ghost btn-sm" onclick="markAllRead()">Mark all read</button>
+      <button class="modal-close" onclick="closeNotifPanel()">×</button>
+    </div>
+  </div>
+  <div class="notif-list" id="notifList"></div>
+</div>
+
+<div class="toast-container" id="toastContainer"></div>
+<script src="/js/api.js"></script>
+<script>
+const user = requireAuth('ADMIN');
+let allComplaints = [], allUsers = [], departments = [], teams = [];
+let currentComplaintId = null, editingUserId = null;
+let charts = {};
+let currentTab = 'overview';
+
+initThemeToggle('themeToggle');
+
+if (user) {
+  initSidebar(user);
+  startNotifPolling(document.getElementById('notifBadge'));
+  startNotifPolling(document.getElementById('navBadge'));
+  loadAll();
+}
+
+async function loadAll() {
+  const [complaints, users, depts, teamsList] = await Promise.all([
+    apiGet('/complaints'),
+    apiGet('/users'),
+    apiGet('/departments'),
+    apiGet('/maintenance-teams')
+  ]);
+  allComplaints = complaints || [];
+  allUsers = users || [];
+  departments = depts || [];
+  teams = teamsList || [];
+
+  updateOverview();
+  renderUsers(allUsers);
+
+  // Populate team dropdown in complaint modal
+  const sel = document.getElementById('assignTeamSelect');
+  sel.innerHTML = '<option value="">Select team</option>' + teams.map(t => `<option value="${t.id}">${t.name}</option>`).join('');
+
+  // Populate dept/team in user modal
+  const dSel = document.getElementById('uDept');
+  dSel.innerHTML = '<option value="">None</option>' + departments.map(d => `<option value="${d.id}">${d.name}</option>`).join('');
+  const tSel = document.getElementById('uTeam');
+  tSel.innerHTML = '<option value="">None</option>' + teams.map(t => `<option value="${t.id}">${t.name}</option>`).join('');
+}
+
+function refreshCurrent() { loadAll(); if (currentTab === 'analytics') loadAnalytics(); }
+
+function updateOverview() {
+  const c = allComplaints;
+  document.getElementById('kTotal').textContent = c.length;
+  document.getElementById('kSubmitted').textContent = c.filter(x => x.status === 'SUBMITTED').length;
+  document.getElementById('kAssigned').textContent = c.filter(x => x.status === 'ASSIGNED').length;
+  document.getElementById('kInProgress').textContent = c.filter(x => x.status === 'IN_PROGRESS').length;
+  document.getElementById('kResolved').textContent = c.filter(x => ['RESOLVED','CLOSED'].includes(x.status)).length;
+  document.getElementById('kEscalated').textContent = c.filter(x => x.escalated).length;
+
+  const recent = [...c].sort((a,b) => new Date(b.createdAt)-new Date(a.createdAt)).slice(0,10);
+  document.getElementById('overviewTable').innerHTML = recent.map(c => complaintRow(c, true)).join('');
+  document.getElementById('complaintsBody').innerHTML = allComplaints.map(c => complaintRow(c, true)).join('');
+}
+
+function complaintRow(c, withDept) {
+  return `<tr ${c.escalated?'style="background:rgba(239,68,68,0.05)"':''}>
+    <td><strong>#${c.id}</strong>${c.escalated?' 🚨':''}</td>
+    <td style="max-width:150px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap" title="${c.title}">${c.title}</td>
+    ${withDept ? `<td>${c.submitter?.name||'—'}</td><td>${c.submitter?.department?.name||'—'}</td>` : ''}
+    <td>${c.category}</td>
+    <td>${priorityBadge(c.priority)}</td>
+    <td>${statusBadge(c.status)}</td>
+    <td>${c.assignedTeam?.name||'<span style="color:var(--muted)">Unassigned</span>'}</td>
+    <td>${formatDate(c.createdAt)}</td>
+    <td><button class="btn btn-ghost btn-sm" onclick="viewComplaint(${c.id})">⚙️ Manage</button></td>
+  </tr>`;
+}
+
+function filterComplaints() {
+  const q = document.getElementById('cSearchInput').value.toLowerCase();
+  const s = document.getElementById('cFilterStatus').value;
+  const p = document.getElementById('cFilterPriority').value;
+  const cat = document.getElementById('cFilterCategory').value;
+  const filtered = allComplaints.filter(c =>
+    (!q || c.title.toLowerCase().includes(q) || (c.submitter?.name||'').toLowerCase().includes(q)) &&
+    (!s || c.status === s) && (!p || c.priority === p) && (!cat || c.category === cat)
+  );
+  document.getElementById('complaintsBody').innerHTML = filtered.map(c => complaintRow(c, true)).join('') ||
+    '<tr><td colspan="10"><div class="empty-state"><div class="icon">📭</div><p>No results</p></div></td></tr>';
+}
+
+async function viewComplaint(id) {
+  currentComplaintId = id;
+  const c = await apiGet('/complaints/' + id);
+  const logs = await apiGet('/complaints/' + id + '/logs');
+  if (!c) return;
+  document.getElementById('cModalTitle').textContent = `#${c.id} — ${c.title}`;
+  document.getElementById('adminStatusSelect').value = c.status;
+  if (c.assignedTeam) document.getElementById('assignTeamSelect').value = c.assignedTeam.id;
+
+  document.getElementById('cModalContent').innerHTML = `
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:16px">
+      <div><label style="font-size:11px;color:var(--muted)">STATUS</label><div>${statusBadge(c.status)}</div></div>
+      <div><label style="font-size:11px;color:var(--muted)">PRIORITY</label><div>${priorityBadge(c.priority)}</div></div>
+      <div><label style="font-size:11px;color:var(--muted)">SUBMITTER</label><div>${c.submitter?.name||'—'} <span style="color:var(--muted)">(${c.submitter?.department?.name||'No dept'})</span></div></div>
+      <div><label style="font-size:11px;color:var(--muted)">CATEGORY / LOCATION</label><div>${c.category} · ${c.location}</div></div>
+      <div><label style="font-size:11px;color:var(--muted)">CURRENT TEAM</label><div>${c.assignedTeam?.name||'Unassigned'}</div></div>
+      <div><label style="font-size:11px;color:var(--muted)">DUE BY</label><div style="color:${new Date(c.dueAt)<new Date()?'var(--danger)':'var(--text)'}">${formatDate(c.dueAt)}</div></div>
+    </div>
+    <div style="margin-bottom:14px"><label style="font-size:11px;color:var(--muted)">DESCRIPTION</label><p style="margin-top:4px;font-size:13px">${c.description}</p></div>
+    ${c.evidencePath?`<img src="/uploads/${c.evidencePath}" style="max-width:100%;border-radius:8px;margin-bottom:14px;border:1px solid var(--border)"/>`:''}
+    <h4 style="font-size:13px;font-weight:600;margin-bottom:10px">📜 Activity Log</h4>
+    <div class="timeline">
+      ${(logs||[]).map(l=>`<div class="tl-item"><div class="tl-dot"></div><div class="tl-content"><div class="tl-header"><span class="tl-title">${l.newStatus||''}</span><span class="tl-time">${timeAgo(l.createdAt)}</span></div>${l.note?`<div class="tl-note">${l.note}</div>`:''}<div style="font-size:11px;color:var(--muted);margin-top:4px">by ${l.changedBy?.name||'System'}</div></div></div>`).join('')||'<div style="color:var(--muted);font-size:13px">No log</div>'}
+    </div>`;
+  document.getElementById('complaintModal').classList.add('open');
+}
+
+async function adminAssign() {
+  const teamId = parseInt(document.getElementById('assignTeamSelect').value);
+  if (!teamId) { showToast('Select a team first', 'error'); return; }
+  const res = await apiPut(`/complaints/${currentComplaintId}/assign`, { teamId });
+  if (res.ok) {
+    showToast('Team assigned!', 'success');
+    closeModal('complaintModal');
+    await loadAll();
+  } else {
+    showToast('Assignment failed', 'error');
+  }
+}
+
+async function adminUpdateStatus() {
+  const status = document.getElementById('adminStatusSelect').value;
+  const note = document.getElementById('adminNote').value;
+  const res = await apiPut(`/complaints/${currentComplaintId}/status`, { status, note });
+  if (res.ok) {
+    showToast('Status updated!', 'success');
+    closeModal('complaintModal');
+    await loadAll();
+  } else {
+    showToast('Update failed', 'error');
+  }
+}
+
+/* ===== USERS ===== */
+function renderUsers(list) {
+  document.getElementById('usersBody').innerHTML = list.length
+    ? list.map(u => `<tr>
+        <td>${u.id}</td>
+        <td>${u.name}</td>
+        <td style="font-family:monospace;font-size:12px">${u.email}</td>
+        <td><span class="badge-status" style="background:rgba(99,102,241,0.2);color:var(--primary-l)">${u.role}</span></td>
+        <td>${u.department?.name||'—'}</td>
+        <td>${u.maintenanceTeam?.name||'—'}</td>
+        <td style="display:flex;gap:6px">
+          <button class="btn btn-ghost btn-sm" onclick="editUser(${u.id})">✏️</button>
+          <button class="btn btn-danger btn-sm" onclick="deleteUser(${u.id}, '${u.name}')">🗑</button>
+        </td>
+      </tr>`).join('')
+    : '<tr><td colspan="7"><div class="empty-state"><div class="icon">👥</div><p>No users</p></div></td></tr>';
+}
+
+function filterUsers() {
+  const q = document.getElementById('uSearch').value.toLowerCase();
+  const r = document.getElementById('uRoleFilter').value;
+  renderUsers(allUsers.filter(u => (!q || u.name.toLowerCase().includes(q) || u.email.toLowerCase().includes(q)) && (!r || u.role === r)));
+}
+
+function openUserModal(prefill) {
+  editingUserId = null;
+  document.getElementById('uModalTitle').textContent = 'Add User';
+  document.getElementById('uName').value = '';
+  document.getElementById('uEmail').value = '';
+  document.getElementById('uPassword').value = '';
+  document.getElementById('uRole').value = '';
+  document.getElementById('uDept').value = '';
+  document.getElementById('uTeam').value = '';
+  document.getElementById('uModalAlert').style.display = 'none';
+  document.getElementById('pwNote').textContent = '(required)';
+  document.getElementById('userModal').classList.add('open');
+}
+
+function editUser(id) {
+  const u = allUsers.find(x => x.id === id);
+  if (!u) return;
+  editingUserId = id;
+  document.getElementById('uModalTitle').textContent = 'Edit User';
+  document.getElementById('uName').value = u.name;
+  document.getElementById('uEmail').value = u.email;
+  document.getElementById('uPassword').value = '';
+  document.getElementById('uRole').value = u.role;
+  document.getElementById('uDept').value = u.department?.id || '';
+  document.getElementById('uTeam').value = u.maintenanceTeam?.id || '';
+  document.getElementById('uModalAlert').style.display = 'none';
+  document.getElementById('pwNote').textContent = '(leave blank to keep)';
+  document.getElementById('userModal').classList.add('open');
+}
+
+async function saveUser() {
+  const btn = document.getElementById('saveUserBtn');
+  btn.innerHTML = '<span class="spinner"></span>';
+  btn.disabled = true;
+
+  const body = {
+    name: document.getElementById('uName').value,
+    email: document.getElementById('uEmail').value,
+    password: document.getElementById('uPassword').value,
+    role: document.getElementById('uRole').value,
+    departmentId: document.getElementById('uDept').value ? parseInt(document.getElementById('uDept').value) : null,
+    maintenanceTeamId: document.getElementById('uTeam').value ? parseInt(document.getElementById('uTeam').value) : null
+  };
+
+  const res = editingUserId
+    ? await apiPut('/users/' + editingUserId, body)
+    : await apiPost('/users', body);
+
+  if (res.ok) {
+    showToast(editingUserId ? 'User updated!' : 'User created!', 'success');
+    closeModal('userModal');
+    await loadAll();
+  } else {
+    const alertEl = document.getElementById('uModalAlert');
+    alertEl.textContent = res.data?.error || 'Save failed';
+    alertEl.className = 'alert error';
+    alertEl.style.display = 'block';
+  }
+  btn.innerHTML = 'Save User';
+  btn.disabled = false;
+}
+
+async function deleteUser(id, name) {
+  // Re-fetch complaints live from server for real-time accuracy
+  const complaints = await apiGet('/complaints') || [];
+  const activeComplaints = complaints.filter(c =>
+    c.submitter && c.submitter.id == id &&
+    c.status !== 'CLOSED' && c.status !== 'RESOLVED'
+  );
+
+  if (activeComplaints.length === 0) {
+    // No active complaints — confirm & delete directly
+    if (!confirm(`Delete user "${name}"? This cannot be undone.`)) return;
+    const { ok, data } = await apiDelete('/users/' + id);
+    if (ok) { showToast('User "' + name + '" deleted', 'success'); await loadAll(); }
+    else showToast(data?.error || 'Delete failed', 'error');
+    return;
+  }
+
+  // Show delete modal with list of active complaints
+  pendingDeleteUserId = id;
+  pendingDeleteUserName = name;
+  document.getElementById('duUserName').textContent = name;
+  renderDeleteComplaintList(activeComplaints);
+  document.getElementById('deleteUserModal').classList.add('open');
+}
+
+function toggleDeptTeam() {
+  const role = document.getElementById('uRole').value;
+  document.getElementById('deptGroup').style.opacity = role === 'MAINTENANCE' ? '0.4' : '1';
+  document.getElementById('teamGroup').style.opacity = role === 'MAINTENANCE' ? '1' : '0.4';
+}
+
+/* ===== DELETE USER MODAL ===== */
+let pendingDeleteUserId = null, pendingDeleteUserName = '';
+
+function renderDeleteComplaintList(complaints) {
+  const tbody = document.getElementById('duComplaintList');
+  const btn = document.getElementById('duConfirmBtn');
+  if (!complaints.length) {
+    tbody.innerHTML = '<tr><td colspan="4"><div class="empty-state" style="padding:20px"><div class="icon">✅</div><p>All complaints resolved!</p></div></td></tr>';
+    btn.disabled = false;
+    btn.textContent = '🗑 Confirm Delete';
+    return;
+  }
+  btn.disabled = true;
+  btn.textContent = 'Close all complaints first';
+  tbody.innerHTML = complaints.map(c => `<tr id="duc-row-${c.id}">
+    <td><strong>#${c.id}</strong></td>
+    <td style="max-width:180px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${c.title}</td>
+    <td>${statusBadge(c.status)}</td>
+    <td><button class="btn btn-warning btn-sm" onclick="closeComplaintForDelete(${c.id})">✕ Close</button></td>
+  </tr>`).join('');
+}
+
+async function closeComplaintForDelete(complaintId) {
+  const btn = document.querySelector(`#duc-row-${complaintId} button`);
+  if (btn) { btn.disabled = true; btn.innerHTML = '<span class="spinner"></span>'; }
+  const res = await apiPut(`/complaints/${complaintId}/status`, { status: 'CLOSED', note: 'Closed by admin before user deletion.' });
+  if (res.ok) {
+    const row = document.getElementById('duc-row-' + complaintId);
+    if (row) row.remove();
+    showToast('Complaint #' + complaintId + ' closed', 'success');
+    // Check if all are resolved now
+    const remaining = document.getElementById('duComplaintList').querySelectorAll('tr[id^="duc-row-"]');
+    if (!remaining.length) {
+      document.getElementById('duComplaintList').innerHTML = '<tr><td colspan="4"><div class="empty-state" style="padding:20px"><div class="icon">✅</div><p>All complaints closed — ready to delete!</p></div></td></tr>';
+      const delBtn = document.getElementById('duConfirmBtn');
+      delBtn.disabled = false;
+      delBtn.textContent = '🗑 Confirm Delete';
+    }
+    await loadAll(); // refresh main data
+  } else {
+    showToast('Failed to close complaint #' + complaintId, 'error');
+    if (btn) { btn.disabled = false; btn.textContent = '✕ Close'; }
+  }
+}
+
+async function confirmDeleteUser() {
+  const btn = document.getElementById('duConfirmBtn');
+  btn.disabled = true;
+  btn.innerHTML = '<span class="spinner"></span> Deleting...';
+  // Re-check live before deleting
+  const { ok, data } = await apiDelete('/users/' + pendingDeleteUserId);
+  if (ok) {
+    showToast('User "' + pendingDeleteUserName + '" deleted!', 'success');
+    closeModal('deleteUserModal');
+    await loadAll();
+  } else {
+    showToast(data?.error || 'Delete failed — some complaints may still be active', 'error');
+    btn.disabled = false;
+    btn.textContent = '🗑 Confirm Delete';
+  }
+}
+
+/* ===== ANALYTICS ===== */
+const COLORS = ['#6366f1','#10b981','#f59e0b','#ef4444','#3b82f6','#a78bfa','#34d399','#f87171'];
+
+function getChartColors() {
+  const isDark = document.documentElement.getAttribute('data-theme') === 'dark';
+  return {
+    label: isDark ? '#94a3b8' : '#64748b',
+    grid: isDark ? 'rgba(255,255,255,0.06)' : 'rgba(0,0,0,0.06)'
+  };
+}
+
+async function loadAnalytics() {
+  const [byStatus, byCat, byDept, byTeam] = await Promise.all([
+    apiGet('/analytics/by-status'),
+    apiGet('/analytics/by-category'),
+    apiGet('/analytics/by-department'),
+    apiGet('/analytics/team-performance')
+  ]);
+
+  renderChart('chartStatus', 'doughnut', byStatus?.map(x=>x.status), byStatus?.map(x=>x.count));
+  renderChart('chartCategory', 'bar', byCat?.map(x=>x.category), byCat?.map(x=>x.count));
+  renderChart('chartDept', 'bar', byDept?.map(x=>x.department), byDept?.map(x=>x.count));
+  renderTeamChart(byTeam);
+}
+
+function renderChart(id, type, labels, data) {
+  if (charts[id]) charts[id].destroy();
+  const ctx = document.getElementById(id).getContext('2d');
+  const { label, grid } = getChartColors();
+  charts[id] = new Chart(ctx, {
+    type,
+    data: {
+      labels: labels||[],
+      datasets: [{
+        data: data||[],
+        backgroundColor: COLORS,
+        borderColor: type === 'doughnut' ? 'transparent' : COLORS,
+        borderRadius: 6,
+        borderWidth: type === 'doughnut' ? 0 : 2
+      }]
+    },
+    options: {
+      responsive: true,
+      plugins: { legend: { labels: { color: label, font: { size: 12 } } } },
+      scales: type !== 'doughnut' ? {
+        x: { ticks: { color: label }, grid: { color: grid } },
+        y: { ticks: { color: label }, grid: { color: grid }, beginAtZero: true }
+      } : {}
+    }
+  });
+}
+
+function renderTeamChart(data) {
+  if (!data) return;
+  if (charts['chartTeam']) charts['chartTeam'].destroy();
+  const ctx = document.getElementById('chartTeam').getContext('2d');
+  const { label, grid } = getChartColors();
+  charts['chartTeam'] = new Chart(ctx, {
+    type: 'bar',
+    data: {
+      labels: data.map(x=>x.team),
+      datasets: [
+        { label: 'Resolved', data: data.map(x=>x.resolved), backgroundColor: '#10b981', borderRadius: 4 },
+        { label: 'Avg Hours', data: data.map(x=>x.avgHours), backgroundColor: '#6366f1', borderRadius: 4 }
+      ]
+    },
+    options: {
+      responsive: true,
+      plugins: { legend: { labels: { color: label } } },
+      scales: {
+        x: { ticks: { color: label }, grid: { color: grid } },
+        y: { ticks: { color: label }, grid: { color: grid }, beginAtZero: true }
+      }
+    }
+  });
+}
+
+/* ===== DEPARTMENTS & TEAMS ===== */
+async function loadDepts() {
+  const [depts, teamsList] = await Promise.all([apiGet('/departments'), apiGet('/maintenance-teams')]);
+  departments = depts || [];
+  teams = teamsList || [];
+
+  // Re-populate dropdowns in user modal
+  document.getElementById('uDept').innerHTML = '<option value="">None</option>' + departments.map(d=>`<option value="${d.id}">${d.name}</option>`).join('');
+  document.getElementById('uTeam').innerHTML = '<option value="">None</option>' + teams.map(t=>`<option value="${t.id}">${t.name}</option>`).join('');
+  document.getElementById('assignTeamSelect').innerHTML = '<option value="">Select team</option>' + teams.map(t=>`<option value="${t.id}">${t.name}</option>`).join('');
+
+  document.getElementById('deptTableBody').innerHTML = departments.length
+    ? departments.map(d => `<tr>
+        <td>${d.id}</td>
+        <td><strong>${d.name}</strong></td>
+        <td>${d.hodUser ? d.hodUser.name : '<span style="color:var(--muted)">No HOD</span>'}</td>
+        <td><button class="btn btn-danger btn-sm" onclick="deleteDept(${d.id},'${d.name}')">🗑</button></td>
+      </tr>`).join('')
+    : '<tr><td colspan="4" style="text-align:center;color:var(--muted)">No departments</td></tr>';
+
+  document.getElementById('teamTableBody').innerHTML = teams.length
+    ? teams.map(t => `<tr>
+        <td>${t.id}</td>
+        <td><strong>${t.name}</strong></td>
+        <td>${t.category}</td>
+        <td><button class="btn btn-danger btn-sm" onclick="deleteTeam(${t.id},'${t.name}')">🗑</button></td>
+      </tr>`).join('')
+    : '<tr><td colspan="4" style="text-align:center;color:var(--muted)">No teams</td></tr>';
+}
+
+async function addDept() {
+  const name = document.getElementById('newDeptName').value.trim();
+  if (!name) { showToast('Enter a department name', 'error'); return; }
+  const res = await apiPost('/departments', { name });
+  if (res.ok) {
+    showToast('Department "' + name + '" added!', 'success');
+    document.getElementById('newDeptName').value = '';
+    loadDepts();
+  } else {
+    showToast(res.data?.error || 'Failed to add department', 'error');
+  }
+}
+
+async function deleteDept(id, name) {
+  if (!confirm(`Delete department "${name}"? Users in it will be unlinked.`)) return;
+  const { ok, data } = await apiDelete('/departments/' + id);
+  if (ok) {
+    showToast('Department "' + name + '" deleted', 'success');
+    loadDepts();
+  } else {
+    showToast(data?.error || 'Failed to delete department', 'error');
+  }
+}
+
+async function addTeam() {
+  const name = document.getElementById('newTeamName').value.trim();
+  const category = document.getElementById('newTeamCategory').value;
+  if (!name) { showToast('Enter a team name', 'error'); return; }
+  const res = await apiPost('/maintenance-teams', { name, category });
+  if (res.ok) {
+    showToast('Team "' + name + '" added!', 'success');
+    document.getElementById('newTeamName').value = '';
+    loadDepts();
+  } else {
+    showToast(res.data?.error || 'Failed to add team', 'error');
+  }
+}
+
+async function deleteTeam(id, name) {
+  if (!confirm(`Delete team "${name}"? Complaints assigned to it will be unassigned.`)) return;
+  const { ok, data } = await apiDelete('/maintenance-teams/' + id);
+  if (ok) {
+    showToast('Team "' + name + '" deleted', 'success');
+    loadDepts();
+  } else {
+    showToast(data?.error || 'Failed to delete team', 'error');
+  }
+}
+
+/* ===== TAB SWITCHING ===== */
+function showTab(tab) {
+  currentTab = tab;
+  ['overview','complaints','users','depts','analytics'].forEach(t => {
+    document.getElementById('section-'+t).style.display = t===tab ? '' : 'none';
+    const navEl = document.getElementById('nav-'+t);
+    if (navEl) navEl.classList.toggle('active', t===tab);
+  });
+  const titles = { overview:'System Overview', complaints:'All Complaints', users:'User Management', depts:'Departments & Teams', analytics:'Analytics & Reports' };
+  document.getElementById('pageTitle').textContent = titles[tab] || 'Admin';
+  if (tab === 'analytics') loadAnalytics();
+  if (tab === 'depts') loadDepts();
+}
+
+/* ===== NOTIFICATIONS ===== */
+function openNotifPanel() { loadNotifications(); document.getElementById('notifPanel').classList.add('open'); }
+function closeNotifPanel() { document.getElementById('notifPanel').classList.remove('open'); }
+async function loadNotifications() {
+  const list = await apiGet('/notifications');
+  const el = document.getElementById('notifList');
+  if (!list?.length) { el.innerHTML = '<div class="empty-state" style="padding:40px"><div class="icon">🔔</div><p>No notifications</p></div>'; return; }
+  el.innerHTML = list.map(n=>`<div class="notif-item ${!n.read?'unread':''} ${n.type}" onclick="markRead(${n.id},this)"><div class="notif-msg">${n.message}</div><div class="notif-time">${timeAgo(n.createdAt)}</div></div>`).join('');
+}
+async function markRead(id, el) { await apiPut('/notifications/'+id+'/read',{}); el.classList.remove('unread'); }
+async function markAllRead() {
+  const res = await apiPut('/notifications/read-all',{});
+  if (res.ok) {
+    document.querySelectorAll('.notif-item.unread').forEach(e=>e.classList.remove('unread'));
+    document.getElementById('notifBadge').style.display='none';
+    document.getElementById('navBadge').style.display='none';
+    showToast('All notifications marked as read', 'success');
+  } else {
+    showToast('Failed to mark all as read', 'error');
+  }
+}
+
+function closeModal(id) { document.getElementById(id).classList.remove('open'); }
+</script>
+</body>
+</html>
